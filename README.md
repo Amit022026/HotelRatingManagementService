@@ -1,130 +1,112 @@
-Hotel Rating Management Service
+# Hotel Rating Management Service
 
-A Spring Boot microservices application built with Java, Spring Cloud Netflix Eureka, REST APIs, and MySQL. The system decouples user management, hotel management, and user ratings into independent services that communicate seamlessly through a central service registry.
+A Spring Boot microservices project built with Java, Netflix Eureka, REST APIs, and MySQL. It separates user accounts, hotel listings, and reviews into standalone services connected through a central registry.
 
-Architecture Overview
+## Architecture Overview
 
-The application follows a Microservices Architecture with service discovery:
-Show Code
-Download diagram SVG
+```text
+                +--------------------+
+                |  Service Registry  |
+                |     Port: 8761     |
+                +---------+----------+
+                          ^
+         +----------------+----------------+
+         |                |                |
+         v                v                v
+  +------+------+  +------+------+  +------+------+
+  | UserService |  |HotelService |  |RatingService|
+  |  Port: 8081 |  | Port: 8082  |  | Port: 8083  |
+  +------+------+  +------+------+  +------+------+
+         |                |                |
+         +--------------->+--------------->+
+         v                v                v
+    [User MySQL]     [Hotel MySQL]   [Rating MySQL]
+```
 
-How It Works
+### How It Works
 
-1. Service Registry (ServiceRegistry): Acts as the Netflix Eureka Server where all microservices register themselves on startup.
-2. User Service (UserService): Manages user profiles. When fetching a specific user by ID, it uses a load-balanced RestTemplate (resolving service names via Eureka) to call Rating Service for that user's ratings, and then calls Hotel Service to populate the hotel details for each rating.
-3. Hotel Service (HotelService): Handles hotel records (creation, retrieval by ID, and listing all hotels).
-4. Rating Service (RatingService): Manages hotel ratings submitted by users and supports querying ratings by user ID or hotel ID.
+1. **ServiceRegistry:** Runs the Eureka discovery server where every microservice registers on startup.
+2. **UserService:** Handles user accounts and uses a load-balanced `RestTemplate` to fetch user ratings and hotel info.
+3. **HotelService:** Stores and retrieves hotel records.
+4. **RatingService:** Stores hotel reviews and fetches ratings by user or hotel ID.
 
-Tech Stack
+## Tech Stack
 
-• Language: Java 17+
-• Framework: Spring Boot 3.x, Spring Web, Spring Data JPA
-• Service Discovery: Spring Cloud Netflix Eureka (Server & Client)
-• Inter-Service Communication: Spring RestTemplate (@LoadBalanced)
-• Database: MySQL
-• Build Tool: Maven
+* **Language:** Java 17+
+* **Frameworks:** Spring Boot 3, Spring Web, Spring Data JPA
+* **Discovery & Routing:** Spring Cloud Netflix Eureka, `@LoadBalanced` `RestTemplate`
+* **Database & Build:** MySQL, Maven
 
-Microservices & Default Ports
+## Services & Ports
 
+* **ServiceRegistry (`SERVICE-REGISTRY`):** Port `8761` — Eureka server dashboard
+* **UserService (`USER-SERVICE`):** Port `8081` — User management and combined profile view (MySQL)
+* **HotelService (`HOTEL-SERVICE`):** Port `8082` — Hotel management (MySQL)
+* **RatingService (`RATING-SERVICE`):** Port `8083` — Rating submission and queries (MySQL)
 
-Service Folder	Application Name	Default Port	Database	Description
-ServiceRegistry
-	SERVICE-REGISTRY	8761	—	Eureka Discovery Server dashboard & registry
-UserService
-	USER-SERVICE	8081	MySQL	User CRUD & aggregated user-rating-hotel view
-HotelService
-	HOTEL-SERVICE	8082	MySQL	Hotel CRUD operations
-RatingService
-	RATING-SERVICE	8083	MySQL	Rating creation & lookup by user or hotel
+## API Endpoints
 
-(Note: Verify the server.port values in each service's application.properties or application.yml if you have customized them.)
+### User Service (`http://localhost:8081`)
 
-API Endpoints
+* `POST /users` — Add a user
+* `GET /users` — List all users
+* `GET /users/{userId}` — Get one user with their ratings and hotel details
 
-
-1. User Service (http://localhost:8081)
-
-
-HTTP Method	Endpoint	Description
-POST
-	/users	Create a new user
-GET
-	/users	Retrieve all users
-GET
-	/users/{userId}	Retrieve a single user along with their ratings and rated hotel details
-
-Sample Request Body (POST /users):
-json
+```json
 {
-  "name": "Amit",
-  "email": "amit@example.com",
-  "about": "Frequent business traveler"
+  "name": "Rahul Sharma",
+  "email": "rahul@example.com",
+  "about": "Weekend traveler"
 }
-Use code with caution.
+```
 
-2. Hotel Service (http://localhost:8082)
+### Hotel Service (`http://localhost:8082`)
 
+* `POST /hotels` — Create a hotel
+* `GET /hotels` — List all hotels
+* `GET /hotels/{hotelId}` — Get hotel details by ID
 
-HTTP Method	Endpoint	Description
-POST
-	/hotels	Add a new hotel
-GET
-	/hotels	Retrieve all hotels
-GET
-	/hotels/{hotelId}	Retrieve a specific hotel by ID
-
-Sample Request Body (POST /hotels):
-json
+```json
 {
-  "name": "Grand Plaza Hotel",
-  "location": "Mumbai",
-  "about": "Luxury business and leisure hotel"
+  "name": "Sea View Resort",
+  "location": "Goa",
+  "about": "Beachfront stay"
 }
-Use code with caution.
+```
 
-3. Rating Service (http://localhost:8083)
+### Rating Service (`http://localhost:8083`)
 
+* `POST /ratings` — Submit a rating
+* `GET /ratings` — List all ratings
+* `GET /ratings/users/{userId}` — Get ratings by user ID
+* `GET /ratings/hotels/{hotelId}` — Get ratings by hotel ID
 
-HTTP Method	Endpoint	Description
-POST
-	/ratings	Submit a new rating for a hotel
-GET
-	/ratings	Retrieve all ratings
-GET
-	/ratings/users/{userId}	Retrieve all ratings submitted by a specific user
-GET
-	/ratings/hotels/{hotelId}	Retrieve all ratings for a specific hotel
-
-Sample Request Body (POST /ratings):
-json
+```json
 {
-  "userId": "1",
-  "hotelId": "101",
-  "rating": 5,
-  "feedback": "Excellent hospitality and clean rooms"
+  "userId": "10",
+  "hotelId": "205",
+  "rating": 4,
+  "feedback": "Great service and clean rooms"
 }
-Use code with caution.
+```
 
-Getting Started
+## Quick Start
 
+### Prerequisites
 
-Prerequisites
+* Java JDK 17+
+* Maven 3.8+
+* Local MySQL instance
 
-• JDK 17 or higher
-• Maven 3.8+
-• MySQL Server running locally
+### Run Order
 
-Startup Order
-
-Start the applications in the following sequence so services register properly:
-1. Start ServiceRegistry first:bash
-cd ServiceRegistry
-mvn spring-boot:run
-Use code with caution.
-Open http://localhost:8761 in your browser to confirm the Eureka Dashboard is running.
-2. Start UserService, HotelService, and RatingService:bash
-cd UserService && mvn spring-boot:run
-cd HotelService && mvn spring-boot:run
-cd RatingService && mvn spring-boot:run
-Use code with caution.
-Refresh http://localhost:8761 to verify that all three services appear under Instances currently registered with Eureka.
+1. Start **ServiceRegistry** first and open `http://localhost:8761`:
+   ```bash
+   cd ServiceRegistry && mvn spring-boot:run
+   ```
+2. Start the remaining services and refresh Eureka:
+   ```bash
+   cd UserService && mvn spring-boot:run
+   cd HotelService && mvn spring-boot:run
+   cd RatingService && mvn spring-boot:run
+   ```
